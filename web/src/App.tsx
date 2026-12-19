@@ -79,7 +79,7 @@ function Login() {
     })
     setBusy(false)
     if (error) return setError(explain(error.message))
-    setInfo('메일로 보낸 6자리 코드를 넣어 주세요. 메일이 안 보이면 스팸함도 확인해 주세요.')
+    setInfo('메일을 보냈어요. 메일의 링크를 이 브라우저에서 누르거나, 메일에 6자리 코드가 있으면 아래에 넣어 주세요.')
     setStep('code')
   }
 
@@ -107,7 +107,7 @@ function Login() {
         <p className="eyebrow">오차와 편향</p>
         <h1>자료 서치</h1>
         <p className="muted">
-          {step === 'email' ? '팀원 이메일로 6자리 로그인 코드를 보내 드려요.' : info || '받은 메일의 6자리 코드를 넣어 주세요.'}
+          {step === 'email' ? '팀원 이메일로 로그인 메일을 보내 드려요.' : info || '받은 메일의 6자리 코드를 넣어 주세요.'}
         </p>
         <input type="email" placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} disabled={step === 'code'} />
         {step === 'code' && (
@@ -115,7 +115,7 @@ function Login() {
         )}
         {error && <p className="error">{error}</p>}
         <button className="primary" disabled={busy}>
-          {busy ? '확인 중…' : step === 'email' ? '로그인 코드 받기' : '로그인'}
+          {busy ? '확인 중…' : step === 'email' ? '로그인 메일 받기' : '로그인'}
         </button>
         {step === 'email' ? (
           <button type="button" className="link" onClick={() => (validEmail(email) ? (setError(''), setInfo(''), setStep('code')) : setError('이메일을 먼저 넣어 주세요.'))}>
