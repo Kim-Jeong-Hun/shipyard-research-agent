@@ -79,7 +79,7 @@ function Login() {
     })
     setBusy(false)
     if (error) return setError(explain(error.message))
-    setInfo('메일을 보냈어요. 메일의 링크를 이 브라우저에서 누르거나, 메일에 6자리 코드가 있으면 아래에 넣어 주세요.')
+    setInfo('메일을 보냈어요. 메일의 링크를 이 브라우저에서 바로 눌러 주세요. 메일에 6자리 코드가 있으면 아래에 넣어도 돼요.')
     setStep('code')
   }
 
@@ -117,11 +117,7 @@ function Login() {
         <button className="primary" disabled={busy}>
           {busy ? '확인 중…' : step === 'email' ? '로그인 메일 받기' : '로그인'}
         </button>
-        {step === 'email' ? (
-          <button type="button" className="link" onClick={() => (validEmail(email) ? (setError(''), setInfo(''), setStep('code')) : setError('이메일을 먼저 넣어 주세요.'))}>
-            이미 받은 메일에 코드가 있어요
-          </button>
-        ) : (
+        {step === 'code' && (
           <button type="button" className="link" onClick={() => { setStep('email'); setCode(''); setError('') }}>
             이메일 다시 입력
           </button>
