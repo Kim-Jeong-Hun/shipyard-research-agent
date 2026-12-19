@@ -52,60 +52,79 @@ function Notice({ title, body }: { title: string; body: string }) {
 // ------------------------------------------------------------------ 로그인
 function Login() {
   const [email, setEmail] = useState('')
-  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
-  const [message, setMessage] = useState('')
+  const [code, setCode] = useState('')
+  const [step, setStep] = useState<'email' | 'code'>('email')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [info, setInfo] = useState('')
 
-  async function submit(e: FormEvent) {
+  const validEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())
+
+  function explain(raw: string): string {
+    const m = raw.toLowerCase()
+    if (m.includes('signups not allowed') || m.includes('not allowed for otp')) return '초대받은 팀원 이메일만 로그인할 수 있어요.'
+    if (m.includes('rate limit') || m.includes('security purposes'))
+      return '로그인 메일을 보낼 수 있는 횟수(시간당 2통)를 넘었어요. 이미 받은 메일의 6자리 코드를 넣거나, 1시간 뒤에 다시 시도해 주세요.'
+    if (m.includes('expired') || m.includes('invalid')) return '코드가 틀렸거나 만료됐어요. 가장 최근에 받은 메일의 코드를 넣어 주세요.'
+    return raw
+  }
+
+  async function sendCode(e: FormEvent) {
     e.preventDefault()
-    if (!email.includes('@')) {
-      setState('error')
-      setMessage('이메일 주소를 확인해 주세요.')
-      return
-    }
-    setState('sending')
+    if (!validEmail(email)) return setError('이메일 주소를 확인해 주세요.')
+    setBusy(true)
     const { error } = await supabase.auth.signInWithOtp({
-      email,
+      email: email.trim(),
       options: { shouldCreateUser: false, emailRedirectTo: window.location.origin },
     })
-    if (error) {
-      setState('error')
-      const m = error.message.toLowerCase()
-      setMessage(
-        m.includes('signups not allowed')
-          ? '초대받은 팀원 이메일만 로그인할 수 있어요.'
-          : m.includes('rate limit')
-            ? '로그인 메일을 보낼 수 있는 횟수(시간당 2통)를 넘었어요. 받은 초대 메일의 링크를 누르거나, 1시간 뒤에 다시 시도해 주세요.'
-            : error.message,
-      )
-    } else {
-      setState('sent')
-    }
+    setBusy(false)
+    if (error) return setError(explain(error.message))
+    setInfo('메일로 보낸 6자리 코드를 넣어 주세요. 메일이 안 보이면 스팸함도 확인해 주세요.')
+    setStep('code')
   }
+
+  async function verify(e: FormEvent) {
+    e.preventDefault()
+    if (!validEmail(email)) return setError('이메일 주소를 확인해 주세요.')
+    const token = code.replace(/\s/g, '')
+    if (!/^\d{6,10}$/.test(token)) return setError('메일에 있는 숫자 코드를 넣어 주세요.')
+    setBusy(true)
+    // 로그인 메일의 코드와 초대 메일의 코드를 모두 받는다
+    let res = await supabase.auth.verifyOtp({ email: email.trim(), token, type: 'email' })
+    if (res.error) {
+      const invite = await supabase.auth.verifyOtp({ email: email.trim(), token, type: 'invite' })
+      if (!invite.error) res = invite
+    }
+    setBusy(false)
+    if (res.error) setError(explain(res.error.message))
+  }
+
+  const clear = () => error && setError('')
 
   return (
     <div className="center">
-      <form className="card narrow" onSubmit={submit}>
+      <form className="card narrow" onSubmit={step === 'email' ? sendCode : verify} onChange={clear}>
         <p className="eyebrow">오차와 편향</p>
         <h1>자료 서치</h1>
-        <p className="muted">팀원 이메일로 로그인 링크를 보내 드려요.</p>
-        {state === 'sent' ? (
-          <p className="ok">메일함에서 로그인 링크를 눌러 주세요.</p>
+        <p className="muted">
+          {step === 'email' ? '팀원 이메일로 6자리 로그인 코드를 보내 드려요.' : info || '받은 메일의 6자리 코드를 넣어 주세요.'}
+        </p>
+        <input type="email" placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} disabled={step === 'code'} />
+        {step === 'code' && (
+          <input inputMode="numeric" autoComplete="one-time-code" placeholder="6자리 코드" value={code} onChange={(e) => setCode(e.target.value)} autoFocus />
+        )}
+        {error && <p className="error">{error}</p>}
+        <button className="primary" disabled={busy}>
+          {busy ? '확인 중…' : step === 'email' ? '로그인 코드 받기' : '로그인'}
+        </button>
+        {step === 'email' ? (
+          <button type="button" className="link" onClick={() => (validEmail(email) ? (setError(''), setInfo(''), setStep('code')) : setError('이메일을 먼저 넣어 주세요.'))}>
+            이미 받은 메일에 코드가 있어요
+          </button>
         ) : (
-          <>
-            <input
-              type="email"
-              placeholder="name@example.com"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value)
-                if (state === 'error') setState('idle')
-              }}
-            />
-            {state === 'error' && <p className="error">{message}</p>}
-            <button className="primary" disabled={state === 'sending'}>
-              {state === 'sending' ? '보내는 중…' : '로그인 링크 받기'}
-            </button>
-          </>
+          <button type="button" className="link" onClick={() => { setStep('email'); setCode(''); setError('') }}>
+            이메일 다시 입력
+          </button>
         )}
       </form>
     </div>
