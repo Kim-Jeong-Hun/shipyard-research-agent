@@ -64,7 +64,7 @@ function Login() {
     const m = raw.toLowerCase()
     if (m.includes('signups not allowed') || m.includes('not allowed for otp')) return '초대받은 팀원 이메일만 로그인할 수 있어요.'
     if (m.includes('rate limit') || m.includes('security purposes'))
-      return '로그인 메일을 보낼 수 있는 횟수(시간당 2통)를 넘었어요. 이미 받은 메일의 6자리 코드를 넣거나, 1시간 뒤에 다시 시도해 주세요.'
+      return '로그인 메일을 보낼 수 있는 횟수(시간당 2통)를 넘었어요. 1시간쯤 뒤에 다시 시도해 주세요.'
     if (m.includes('expired') || m.includes('invalid')) return '코드가 틀렸거나 만료됐어요. 가장 최근에 받은 메일의 코드를 넣어 주세요.'
     return raw
   }
