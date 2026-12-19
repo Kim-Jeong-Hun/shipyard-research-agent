@@ -60,12 +60,14 @@ function Login() {
 
   const validEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())
 
-  function explain(raw: string): string {
+  function explain(raw: string, during: 'send' | 'verify'): string {
     const m = raw.toLowerCase()
-    if (m.includes('signups not allowed') || m.includes('not allowed for otp')) return '초대받은 팀원 이메일만 로그인할 수 있어요.'
-    if (m.includes('rate limit') || m.includes('security purposes'))
-      return '로그인 메일을 너무 자주 요청했어요. 잠시 뒤에 다시 시도해 주세요.'
-    if (m.includes('expired') || m.includes('invalid')) return '코드가 틀렸거나 만료됐어요. 가장 최근에 받은 메일의 코드를 넣어 주세요.'
+    if (m.includes('api key')) return '웹 설정 오류예요(Supabase 키). 관리자에게 알려 주세요.'
+    if (m.includes('signups not allowed') || m.includes('not allowed for otp') || m.includes('user not found'))
+      return '초대받은 팀원 이메일만 로그인할 수 있어요.'
+    if (m.includes('rate limit') || m.includes('security purposes')) return '로그인 메일을 너무 자주 요청했어요. 1분 뒤에 다시 시도해 주세요.'
+    if (during === 'verify' && (m.includes('expired') || m.includes('invalid')))
+      return '코드가 틀렸거나 만료됐어요. 가장 최근에 받은 메일의 코드를 넣어 주세요.'
     return raw
   }
 
@@ -78,7 +80,7 @@ function Login() {
       options: { shouldCreateUser: false, emailRedirectTo: window.location.origin },
     })
     setBusy(false)
-    if (error) return setError(explain(error.message))
+    if (error) return setError(explain(error.message, 'send'))
     setInfo('메일로 보낸 6자리 코드를 넣어 주세요. 메일이 안 보이면 스팸함도 확인해 주세요.')
     setStep('code')
   }
@@ -96,7 +98,7 @@ function Login() {
       if (!invite.error) res = invite
     }
     setBusy(false)
-    if (res.error) setError(explain(res.error.message))
+    if (res.error) setError(explain(res.error.message, 'verify'))
   }
 
   const clear = () => error && setError('')
@@ -109,9 +111,15 @@ function Login() {
         <p className="muted">
           {step === 'email' ? '팀원 이메일로 6자리 로그인 코드를 보내 드려요.' : info || '받은 메일의 6자리 코드를 넣어 주세요.'}
         </p>
-        <input type="email" placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} disabled={step === 'code'} />
+        <label className="field">
+          이메일
+          <input type="email" placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} disabled={step === 'code'} />
+        </label>
         {step === 'code' && (
-          <input inputMode="numeric" autoComplete="one-time-code" placeholder="6자리 코드" value={code} onChange={(e) => setCode(e.target.value)} autoFocus />
+          <label className="field">
+            6자리 코드 (메일에 있는 숫자)
+            <input inputMode="numeric" autoComplete="one-time-code" placeholder="123456" value={code} onChange={(e) => setCode(e.target.value)} autoFocus />
+          </label>
         )}
         {error && <p className="error">{error}</p>}
         <button className="primary" disabled={busy}>

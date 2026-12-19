@@ -172,3 +172,4 @@ legend { padding: 0; margin-bottom: 4px; }
 }
 .modal h2 { font-size: 18px; color: var(--text); }
 .ended { border: 1px dashed var(--line); border-radius: var(--radius); padding: 8px 10px; }
+.field { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
