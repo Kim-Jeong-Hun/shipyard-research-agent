@@ -1,0 +1,63 @@
+name: 자료 서치
+
+on:
+  schedule:
+    # 매일 새벽 3시 17분(KST) = 전날 18:17 UTC. GitHub 예약 실행은 UTC 기준이고, 몇 분 늦게 시작될 수 있어요.
+    - cron: '17 18 * * *'
+  workflow_dispatch:
+    inputs:
+      keyword_id:
+        description: '키워드 하나만 돌릴 때 그 키워드 id (비우면 실행 주기가 된 키워드 전체)'
+        required: false
+        default: ''
+
+concurrency:
+  group: research
+  cancel-in-progress: false
+
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: worker
+    env:
+      # 이 날짜(KST)까지만 검색. 프로젝트 마감 12/24
+      RESEARCH_END_DATE: '2026-12-23'
+    steps:
+      - name: 검색 기간 확인
+        id: period
+        working-directory: .
+        run: |
+          today=$(TZ=Asia/Seoul date +%F)
+          if [[ "$today" > "$RESEARCH_END_DATE" ]]; then
+            echo "검색 기간($RESEARCH_END_DATE까지)이 끝나 실행하지 않습니다."
+            echo "active=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "active=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.period.outputs.active == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.period.outputs.active == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+      - run: npm ci
+        if: steps.period.outputs.active == 'true'
+      - run: npm test
+        if: steps.period.outputs.active == 'true'
+      - name: 서치 실행
+        if: steps.period.outputs.active == 'true'
+        run: npm start
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          S2_API_KEY: ${{ secrets.S2_API_KEY }}
+          CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
+          MAX_KEYWORDS_PER_RUN: ${{ vars.MAX_KEYWORDS_PER_RUN }}
+          RUN_TRIGGER: ${{ github.event_name == 'schedule' && 'schedule' || 'manual' }}
+          KEYWORD_ID: ${{ github.event.inputs.keyword_id }}
