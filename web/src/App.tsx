@@ -69,7 +69,14 @@ function Login() {
     })
     if (error) {
       setState('error')
-      setMessage(error.message.includes('Signups not allowed') ? '초대받은 팀원 이메일만 로그인할 수 있어요.' : error.message)
+      const m = error.message.toLowerCase()
+      setMessage(
+        m.includes('signups not allowed')
+          ? '초대받은 팀원 이메일만 로그인할 수 있어요.'
+          : m.includes('rate limit')
+            ? '로그인 메일을 보낼 수 있는 횟수(시간당 2통)를 넘었어요. 받은 초대 메일의 링크를 누르거나, 1시간 뒤에 다시 시도해 주세요.'
+            : error.message,
+      )
     } else {
       setState('sent')
     }
