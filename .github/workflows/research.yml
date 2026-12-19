@@ -1,9 +1,10 @@
 name: 자료 서치
 
 on:
-  schedule:
-    # 매일 새벽 3시 17분(KST) = 전날 18:17 UTC. GitHub 예약 실행은 UTC 기준이고, 몇 분 늦게 시작될 수 있어요.
-    - cron: '17 18 * * *'
+  # 자동 실행은 꺼 둠: 지금은 Claude 예약 작업(Max 플랜)이 매일 새벽 검색을 맡고 있어요.
+  # API 키로 다시 돌리려면 아래 두 줄의 주석을 풀고 ANTHROPIC_API_KEY 시크릿을 넣으세요.
+  # schedule:
+  #   - cron: '17 18 * * *'   # 매일 03:17 KST
   workflow_dispatch:
     inputs:
       keyword_id:
